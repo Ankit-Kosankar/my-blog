@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-
-# Update this to your actual production domain
-Sitemap: https://example.com/sitemap-index.xml
-

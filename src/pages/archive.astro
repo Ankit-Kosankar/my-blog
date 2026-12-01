@@ -8,7 +8,7 @@ import FormattedDate from '../components/FormattedDate.astro';
 import { parseISO, parse } from 'date-fns';
 
 // Get all blog posts
-const allPosts = await getCollection('blog');
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
 
 function parseBlogDate(dateStr: string | Date) {
 	if (dateStr instanceof Date) return dateStr;

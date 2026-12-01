@@ -1,252 +1,178 @@
-/* Blog preview section */
+/* Latest writing — matches Stitch card elevation */
 .blog-preview {
-	margin-top: 5rem;
-	padding: 3rem 0;
-	border-top: 2px solid var(--gray-light);
-	background: linear-gradient(to bottom, transparent 0%, rgba(35, 55, 255, 0.02) 100%);
-	border-radius: 24px;
-	padding: 3rem 2rem;
+	margin-top: 2rem;
+	padding: 3rem 0 1rem;
+	border-top: 1px solid var(--stitch-container-high, var(--c-border));
 }
 
-.blog-preview h2 {
-	font-size: 2.5rem;
-	margin: 0 0 0.5rem 0;
-	color: var(--black);
-	font-weight: 700;
-	background: linear-gradient(135deg, var(--black) 0%, var(--accent) 100%);
-	-webkit-background-clip: text;
-	-webkit-text-fill-color: transparent;
-	background-clip: text;
-}
-
-.blog-preview > p {
-	color: var(--gray-dark);
+.blog-preview-head {
+	text-align: center;
 	margin-bottom: 2.5rem;
-	font-size: 1.1rem;
 }
 
-.blog-preview ul {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-	gap: 2rem;
+.blog-preview-head h2 {
+	font-family: var(--font-headline, 'Manrope', system-ui, sans-serif);
+	font-size: clamp(1.5rem, 3vw, 2rem);
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	margin: 0 0 0.5rem;
+	color: var(--stitch-on-surface, var(--c-text));
+}
+
+.blog-preview-head p {
+	margin: 0;
+	font-size: 1rem;
+	color: var(--stitch-on-variant, var(--c-muted));
+}
+
+.blog-preview-grid {
 	list-style: none;
 	margin: 0;
 	padding: 0;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 2rem;
 }
 
-.blog-preview-item {
-	background: white;
-	border-radius: 20px;
-	padding: 0;
-	overflow: hidden;
-	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-	transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-	border: 1px solid rgba(0, 0, 0, 0.06);
-	position: relative;
+@media (min-width: 768px) {
+	.blog-preview-grid {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+
+.blog-preview-card {
 	display: flex;
 	flex-direction: column;
-}
-
-.blog-preview-item::before {
-	content: '';
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	height: 5px;
-	background: linear-gradient(90deg, var(--accent) 0%, #667eea 50%, #764ba2 100%);
-	background-size: 200% 100%;
-	animation: gradientShift 4s ease infinite;
-}
-
-@keyframes gradientShift {
-	0%, 100% { background-position: 0% 50%; }
-	50% { background-position: 100% 50%; }
-}
-
-.blog-preview-item:hover {
-	transform: translateY(-12px) scale(1.02);
-	box-shadow: 0 20px 60px rgba(35, 55, 255, 0.2);
-	border-color: var(--accent);
-}
-
-.blog-preview-link {
-	display: flex;
-	flex-direction: column;
+	height: 100%;
+	min-height: 100%;
+	padding: 1.5rem;
+	background: var(--c-surface);
+	border-radius: 0.75rem;
+	box-shadow: 0 20px 40px rgba(25, 28, 30, 0.06);
+	border: 1px solid rgba(226, 232, 240, 0.9);
 	text-decoration: none;
 	color: inherit;
-	height: 100%;
-	padding: 2rem;
+	transition: transform 0.25s ease, box-shadow 0.25s ease;
+	box-sizing: border-box;
+}
+
+.blog-preview-card:hover {
+	transform: translateY(-4px);
+	box-shadow: 0 24px 48px rgba(25, 28, 30, 0.08);
+}
+
+.blog-preview-cat {
+	align-self: flex-start;
+	font-size: 0.625rem;
+	font-weight: 900;
+	text-transform: uppercase;
+	letter-spacing: 0.15em;
+	padding: 0.25rem 0.5rem;
+	border-radius: 0.25rem;
+	background: var(--stitch-container-high, var(--c-surface-2));
+	color: var(--stitch-on-variant, var(--c-muted));
+	margin-bottom: 1rem;
 }
 
 .blog-preview-title {
-	font-size: 1.4rem;
-	margin: 0 0 1rem 0;
-	color: var(--black);
-	line-height: 1.3;
+	font-family: var(--font-headline, 'Manrope', system-ui, sans-serif);
+	font-size: 1.125rem;
 	font-weight: 700;
-	transition: color 0.3s ease;
+	letter-spacing: -0.02em;
+	line-height: 1.3;
+	margin: 0 0 0.75rem;
+	color: var(--stitch-on-surface, var(--c-text));
+	transition: color 0.2s;
 }
 
-.blog-preview-item:hover .blog-preview-title {
-	color: var(--accent);
+.blog-preview-card:hover .blog-preview-title {
+	color: var(--accent, var(--c-accent));
 }
 
 .blog-preview-description {
-	font-size: 1rem;
-	color: var(--gray-dark);
-	margin: 0 0 1.5rem 0;
-	line-height: 1.7;
-	flex-grow: 1;
+	font-size: 0.875rem;
+	line-height: 1.6;
+	color: var(--stitch-on-variant, var(--c-muted));
+	margin: 0 0 1.25rem;
+	flex: 1;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
 }
 
 .blog-preview-footer {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding-top: 1.25rem;
-	border-top: 1px solid var(--gray-light);
+	padding-top: 1rem;
 	margin-top: auto;
+	border-top: 1px solid var(--c-border);
 }
 
 .blog-preview-date {
-	font-size: 0.9rem;
-	color: var(--gray);
-	margin: 0;
+	font-size: 0.75rem;
 	font-weight: 500;
+	color: var(--stitch-outline, var(--c-subtle));
 }
 
-.blog-preview-read-more {
-	color: var(--accent);
-	font-size: 0.95rem;
-	font-weight: 600;
-	opacity: 0;
-	transform: translateX(-10px);
-	transition: all 0.3s ease;
+.blog-preview-cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: 0.75rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--accent, var(--c-accent));
 }
 
-.blog-preview-item:hover .blog-preview-read-more {
-	opacity: 1;
-	transform: translateX(0);
+.blog-preview-cta .material-symbols-outlined {
+	font-size: 1rem;
+	transition: transform 0.2s;
+}
+
+.blog-preview-card:hover .blog-preview-cta .material-symbols-outlined {
+	transform: translateX(3px);
 }
 
 .blog-preview-view-all {
 	text-align: center;
-	margin-top: 3rem;
+	margin-top: 2.5rem;
 }
 
-.blog-preview-view-all a {
-	display: inline-block;
-	padding: 1rem 2rem;
-	background: linear-gradient(135deg, var(--accent) 0%, #667eea 100%);
-	color: white;
+.blog-preview-all-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.75rem 1.75rem;
+	font-family: var(--font-headline, 'Manrope', system-ui, sans-serif);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	color: #fff !important;
+	background: var(--accent, var(--c-accent-solid));
 	text-decoration: none;
-	font-weight: 600;
-	border-radius: 12px;
-	transition: all 0.3s ease;
-	box-shadow: 0 4px 15px rgba(35, 55, 255, 0.3);
+	border-radius: 0.5rem;
+	box-shadow: 0 4px 14px rgba(0, 74, 198, 0.22);
+	transition: background 0.2s, transform 0.2s;
 }
 
-.blog-preview-view-all a:hover {
-	transform: translateY(-2px);
-	box-shadow: 0 6px 20px rgba(35, 55, 255, 0.4);
-	background: linear-gradient(135deg, var(--accent-dark) 0%, var(--accent) 100%);
+.blog-preview-all-btn:hover {
+	background: var(--accent-dark, var(--c-accent-solid-hover));
+	transform: translateY(-1px);
+	color: #fff !important;
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
 	.blog-preview {
-		margin-top: 2rem;
-		padding: 1.5rem 0.75rem;
+		padding: 2rem 0 0;
 	}
-	
-	.blog-preview h2 {
-		font-size: 1.5rem;
-		margin-bottom: 0.5rem;
+
+	.blog-preview-grid {
+		gap: 1.25rem;
 	}
-	
-	.blog-preview > p {
-		font-size: 0.9rem;
-		margin-bottom: 1.5rem;
-	}
-	
-	.blog-preview ul {
-		grid-template-columns: 1fr;
-		gap: 1rem;
-	}
-	
-	.blog-preview-link {
+
+	.blog-preview-card {
 		padding: 1.25rem;
 	}
-	
-	.blog-preview-title {
-		font-size: 1.1rem;
-		margin-bottom: 0.75rem;
-	}
-	
-	.blog-preview-description {
-		font-size: 0.875rem;
-		margin-bottom: 1rem;
-	}
-	
-	.blog-preview-footer {
-		padding-top: 0.875rem;
-	}
-	
-	.blog-preview-date {
-		font-size: 0.8rem;
-	}
-	
-	.blog-preview-read-more {
-		font-size: 0.85rem;
-	}
-	
-	.blog-preview-view-all {
-		margin-top: 1.5rem;
-	}
-	
-	.blog-preview-view-all a {
-		padding: 0.75rem 1.25rem;
-		font-size: 0.875rem;
-	}
 }
-
-@media (max-width: 480px) {
-	.blog-preview {
-		margin-top: 1.5rem;
-		padding: 1rem 0.5rem;
-	}
-	
-	.blog-preview h2 {
-		font-size: 1.35rem;
-		margin-bottom: 0.375rem;
-	}
-	
-	.blog-preview > p {
-		font-size: 0.85rem;
-		margin-bottom: 1.25rem;
-	}
-	
-	.blog-preview ul {
-		gap: 0.875rem;
-	}
-	
-	.blog-preview-link {
-		padding: 1rem;
-	}
-	
-	.blog-preview-title {
-		font-size: 1rem;
-		margin-bottom: 0.5rem;
-	}
-	
-	.blog-preview-description {
-		font-size: 0.8rem;
-		margin-bottom: 0.875rem;
-	}
-	
-	.blog-preview-view-all a {
-		padding: 0.625rem 1rem;
-		font-size: 0.8rem;
-	}
-} 

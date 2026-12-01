@@ -1,0 +1,100 @@
+/* Theme tokens and shared polish. Loaded last by BaseHead. */
+:root {
+	color-scheme: light;
+	--c-bg: #f7f9fb;
+	--c-surface: #ffffff;
+	--c-surface-2: #eceff3;
+	--c-border: #e2e8f0;
+	--c-text: #14181f;
+	--c-muted: #434b5c;
+	--c-subtle: #5f6b7e;
+	--c-accent: #0b52cc;
+	--c-accent-solid: #0b52cc;
+	--c-accent-solid-hover: #083f9e;
+	--c-accent-soft: #dbe6ff;
+	--c-accent-ink: #2c437f;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--c-bg: #0d1117;
+	--c-surface: #151b23;
+	--c-surface-2: #1f2732;
+	--c-border: #2a3441;
+	--c-text: #e8edf4;
+	--c-muted: #b4bfcd;
+	--c-subtle: #8b98a9;
+	--c-accent: #7aa7ff;
+	--c-accent-solid: #2f66d8;
+	--c-accent-solid-hover: #3d76ea;
+	--c-accent-soft: #1d2c4d;
+	--c-accent-ink: #b9ccff;
+	--stitch-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Point the older variable names at the tokens */
+:root,
+:root[data-theme='dark'] {
+	--accent: var(--c-accent);
+	--accent-dark: var(--c-accent);
+	--black: var(--c-text);
+	--gray-dark: var(--c-muted);
+	--gray: var(--c-subtle);
+	--gray-light: var(--c-surface-2);
+	--stitch-surface: var(--c-bg);
+	--stitch-white: var(--c-surface);
+	--stitch-on-surface: var(--c-text);
+	--stitch-on-variant: var(--c-muted);
+	--stitch-outline: var(--c-subtle);
+	--stitch-container-low: var(--c-surface-2);
+	--stitch-container-high: var(--c-surface-2);
+	--stitch-secondary-container: var(--c-accent-soft);
+	--stitch-on-secondary-container: var(--c-accent-ink);
+}
+
+body,
+body.blog-index-page {
+	background: var(--c-bg);
+	color: var(--c-text);
+	font-size: 1rem;
+	-webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+.prose { max-width: 46rem; }
+
+/* Header */
+.site-nav-pill { max-width: 46rem; border: 1px solid var(--c-border); }
+.site-nav-actions { display: flex; align-items: center; gap: 0.15rem; }
+.theme-toggle { border: 0; background: transparent; cursor: pointer; }
+
+/* Buttons on the accent colour stay readable in both themes */
+.home-btn-primary { background: var(--c-accent-solid); }
+.home-btn-primary:hover { background: var(--c-accent-solid-hover); }
+
+/* Accessibility */
+:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 3px; }
+.skip-link {
+	position: absolute;
+	left: 1rem;
+	top: -4rem;
+	z-index: 2000;
+	padding: 0.6rem 1rem;
+	border-radius: 0.5rem;
+	background: var(--c-surface);
+}
+.skip-link:focus { top: 1rem; }
+
+@media (max-width: 600px) {
+	.site-nav-pill { flex-wrap: wrap; border-radius: 1.25rem; row-gap: 0.15rem; }
+	.site-nav-links { order: 3; width: 100%; justify-content: space-between; }
+	.site-nav-link { font-size: 0.875rem; padding: 0.4rem 0.25rem; }
+	body, body.blog-index-page { padding-top: 7.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	*, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+input, select, textarea { color: var(--c-text); }
+select option { background: var(--c-surface); }

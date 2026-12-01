@@ -2,272 +2,39 @@
 import HeaderLink from './HeaderLink.astro';
 import { SITE_TITLE } from '../consts';
 ---
-<header>
-    <nav>
-        <h2><a href="/">{SITE_TITLE}</a></h2>
-        <div class="internal-links">
-            <HeaderLink href="/">Home</HeaderLink>
-            <HeaderLink href="/blog">Blog</HeaderLink>
-            <HeaderLink href="/projects">Projects</HeaderLink>
-            <HeaderLink href="/about">About</HeaderLink>
-        </div>
-        <!-- comment out social links for removal or place it into different place
-        <div class="social-links">
-            <a href="https://www.linkedin.com/in/YOUR-LINKEDIN-USERNAME" target="_blank">
-                <span class="sr-only">Connect with Ankit Kosankar on LinkedIn</span>
-                <svg viewBox="0 0 32 32" aria-hidden="true" width="32" height="32">
-                    <path fill="currentColor" d="M29 0H3C1.3 0 0 1.3 0 3v26c0 1.7 1.3 3 3 3h26c1.7 0 3-1.3 3-3V3c0-1.7-1.3-3-3-3zM9.4 27H5.3V12h4.1v15zm-2-17.1c-1.3 0-2.3-1-2.3-2.3s1-2.3 2.3-2.3 2.3 1 2.3 2.3-1 2.3-2.3 2.3zM27 27h-4.1v-7.2c0-1.7 0-3.8-2.3-3.8-2.3 0-2.7 1.8-2.7 3.7V27h-4.1V12h3.9v2.1h.1c.5-1 1.8-2.1 3.7-2.1 4 0 4.7 2.6 4.7 6v9z"/>
-                </svg>
-            </a>
-            <a href="https://twitter.com/astrodotbuild" target="_blank">
-                <span class="sr-only">Follow Astro on Twitter</span>
-                <svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32"
-                    ><path
-                        fill="currentColor"
-                        d="M5.026 15c6.038 0 9.341-5.003 9.341-9.334 0-.14 0-.282-.006-.422A6.685 6.685 0 0 0 16 3.542a6.658 6.658 0 0 1-1.889.518 3.301 3.301 0 0 0 1.447-1.817 6.533 6.533 0 0 1-2.087.793A3.286 3.286 0 0 0 7.875 6.03a9.325 9.325 0 0 1-6.767-3.429 3.289 3.289 0 0 0 1.018 4.382A3.323 3.323 0 0 1 .64 6.575v.045a3.288 3.288 0 0 0 2.632 3.218 3.203 3.203 0 0 1-.865.115 3.23 3.23 0 0 1-.614-.057 3.283 3.283 0 0 0 3.067 2.277A6.588 6.588 0 0 1 .78 13.58a6.32 6.32 0 0 1-.78-.045A9.344 9.344 0 0 0 5.026 15z"
-                    ></path></svg
-                >
-            </a>
-            <a href="https://github.com/withastro/astro" target="_blank">
-                <span class="sr-only">Go to Astro's GitHub repo</span>
-                <svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32"
-                    ><path
-                        fill="currentColor"
-                        d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"
-                    ></path></svg
-                >
-            </a>
-        </div>
-         -->
-    </nav>
+
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="site-header">
+	<nav class="site-nav-pill" aria-label="Primary">
+		<a class="site-logo" href="/">{SITE_TITLE}</a>
+		<div class="site-nav-links">
+			<HeaderLink href="/" class="site-nav-link">Home</HeaderLink>
+			<HeaderLink href="/blog" class="site-nav-link">Blog</HeaderLink>
+			<HeaderLink href="/projects" class="site-nav-link">Projects</HeaderLink>
+			<HeaderLink href="/about" class="site-nav-link">About</HeaderLink>
+		</div>
+		<div class="site-nav-actions">
+			<button type="button" class="site-nav-icon theme-toggle" aria-label="Switch between light and dark theme">
+				<span class="material-symbols-outlined" aria-hidden="true">contrast</span>
+			</button>
+			<a
+			class="site-nav-icon"
+			href="https://github.com/Ankit-Kosankar"
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label="GitHub profile"
+		>
+			<span class="material-symbols-outlined" aria-hidden="true">terminal</span>
+		</a>
+		</div>
+	</nav>
 </header>
+<span id="content" tabindex="-1"></span>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const navLinks = document.querySelectorAll('.internal-links a');
-        let currentActive = document.querySelector('.internal-links a.active');
-        
-        navLinks.forEach(link => {
-            link.addEventListener('mouseenter', () => {
-                // Remove active class from currently active link
-                if (currentActive) {
-                    currentActive.classList.remove('active');
-                }
-                // Add active class to hovered link
-                link.classList.add('active');
-            });
-            
-            link.addEventListener('mouseleave', () => {
-                // Remove active class from all links
-                navLinks.forEach(l => l.classList.remove('active'));
-                // Restore active class to originally active link
-                if (currentActive) {
-                    currentActive.classList.add('active');
-                }
-            });
-        });
-    });
+	document.querySelector('.theme-toggle')?.addEventListener('click', () => {
+		const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+		document.documentElement.dataset.theme = next;
+		try { localStorage.setItem('theme', next); } catch {}
+	});
 </script>
-
-<style>
-    header {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 1000;
-        margin: 0;
-        padding: 0.5em 1.5rem;
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-        box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
-        box-sizing: border-box;
-    }
-    
-    nav {
-        max-width: 1200px;
-        margin: 0 auto;
-        box-sizing: border-box;
-    }
-    h2 {
-        margin: 0;
-        font-size: 1em;
-    }
-    h2 a,
-    h2 a.active {
-        text-decoration: none;
-        color: #4a5568;
-        font-weight: 600;
-    }
-    nav {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-    
-    /* Enhanced Internal Links Container */
-    .internal-links {
-        position: relative;
-        display: flex;
-        background: rgba(0, 0, 0, 0.03);
-        border-radius: 50px;
-        padding: 0.2em;
-        gap: 0.1em;
-    }
-    
-    /* Navigation Links with Bubble Effect */
-    .internal-links a {
-        position: relative;
-        padding: 0.8em 1.5em;
-        color: #4a5568;
-        text-decoration: none;
-        border-radius: 50px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        overflow: hidden;
-        z-index: 1;
-        font-weight: 500;
-    }
-    
-    /* Bubble Background Effect */
-    .internal-links a::before {
-        content: '';
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 0;
-        height: 0;
-        /* background: linear-gradient(135deg, var(--accent, #646cff) 0%, rgba(100, 108, 255, 0.8) 100%); */
-		        background-color: var(--accent, #646cff);
-		border-radius: 50px;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        transform: translate(-50%, -50%);
-        z-index: -1;
-    }
-    
-    /* Hover Effect - Bubble Expansion */
-    .internal-links a:hover::before {
-        width: 100%;
-        height: 100%;
-    }
-    
-    .internal-links a:hover {
-        color: white;
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px var(--accent, #646cff);
-    }
-    
-    /* Active State - Permanent Bubble */
-    .internal-links a.active::before {
-        width: 100%;
-        height: 100%;
-        background: var(--accent, #646cff);
-    }
-    
-    .internal-links a.active {
-        color: white;
-        /* transform: translateY(-1px); */
-        box-shadow: 0 3px 10px var(--accent, #646cff);
-    }
-    
-    /* Subtle Pulse Animation for Active Links */
-    .internal-links a.active {
-        animation: subtle-pulse 2s ease-in-out infinite;
-    }
-    
-    @keyframes subtle-pulse {
-        0%, 100% { 
-            box-shadow: 0 3px 10px var(--accent, #646cff);
-        }
-        50% { 
-            box-shadow: 0 3px 15px var(--accent, #646cff);
-        }
-    }
-    
-    /* Floating Animation for All Links */
-    .internal-links a {
-        animation: float 6s ease-in-out infinite;
-    }
-    
-    .internal-links a:nth-child(1) { animation-delay: 0s; }
-    .internal-links a:nth-child(2) { animation-delay: 2s; }
-    .internal-links a:nth-child(3) { animation-delay: 4s; }
-    
-    @keyframes float {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-3px); }
-    }
-    
-    /* Remove old nav a styles and replace with title link styles */
-    h2 a {
-        padding: 1em 0.5em;
-        color: #4a5568;
-        border-bottom: 4px solid transparent;
-        text-decoration: none;
-        transition: all 0.3s ease;
-        font-weight: 600;
-    }
-    
-    h2 a:hover {
-        color: var(--accent, #646cff);
-        transform: scale(1.05);
-    }
-    
-    .social-links,
-    .social-links a {
-        display: flex;
-    }
-    
-    @media (max-width: 720px) {
-        header {
-            padding: 0.4em 1rem;
-        }
-        
-        nav {
-            padding: 0;
-        }
-        
-        h2 {
-            font-size: 0.9em;
-        }
-        
-        h2 a {
-            padding: 0.75em 0.25em;
-        }
-        
-        .social-links {
-            display: none;
-        }
-        
-        .internal-links {
-            background: transparent;
-            padding: 0;
-            gap: 0;
-        }
-        
-        .internal-links a {
-            padding: 0.5em 0.875em;
-            font-size: 0.85em;
-        }
-    }
-    
-    @media (max-width: 480px) {
-        header {
-            padding: 0.35em 0.875rem;
-        }
-        
-        nav {
-            padding: 0;
-        }
-        
-        h2 {
-            font-size: 0.85em;
-        }
-        
-        .internal-links a {
-            padding: 0.45em 0.75em;
-            font-size: 0.8em;
-        }
-    }
-</style>

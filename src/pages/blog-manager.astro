@@ -2,11 +2,14 @@
 import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+
+// Local development only: this page has no authentication.
+if (import.meta.env.PROD) return new Response('Not found', { status: 404 });
 ---
 
 <html lang="en">
 	<head>
-		<BaseHead title="Blog Manager" description="Manage your blog posts" />
+		<BaseHead title="Blog Manager" description="Manage your blog posts" noindex />
 		<style>
 			.blog-manager {
 				max-width: 800px;
@@ -50,12 +53,12 @@ import Footer from '../components/Footer.astro';
 			}
 			
 			.btn-primary {
-				background-color: var(--accent);
+				background-color: var(--c-accent-solid);
 				color: white;
 			}
 			
 			.btn-primary:hover {
-				background-color: var(--accent-dark);
+				background-color: var(--c-accent-solid);
 			}
 			
 			.btn-danger {

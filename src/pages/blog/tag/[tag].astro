@@ -11,7 +11,7 @@ const tag = Astro.params.tag || '';
 const decodedTag = decodeURIComponent(tag);
 
 // Get all blog posts
-const allPosts = await getCollection('blog');
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
 
 // Filter posts by tag
 const tagPosts = allPosts
@@ -83,7 +83,7 @@ function parseBlogDate(dateStr: string | Date) {
 			}
 			
 			.post-item {
-				background: white;
+				background: var(--c-surface);
 				border: 1px solid var(--gray-light);
 				border-radius: 12px;
 				padding: 1.5rem;

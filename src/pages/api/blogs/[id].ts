@@ -5,6 +5,9 @@ import path from 'path';
 const BLOGS_DIR = path.join(process.cwd(), 'src', 'content', 'blog');
 
 export const DELETE: APIRoute = async ({ params }) => {
+	// Local development only: these routes have no authentication.
+	if (import.meta.env.PROD) return new Response('Not found', { status: 404 });
+
 	try {
 		const { id } = params;
 		
@@ -55,6 +58,9 @@ export const DELETE: APIRoute = async ({ params }) => {
 };
 
 export const PUT: APIRoute = async ({ params, request }) => {
+	// Local development only: these routes have no authentication.
+	if (import.meta.env.PROD) return new Response('Not found', { status: 404 });
+
 	try {
 		const { id } = params;
 		const body = await request.json();

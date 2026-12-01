@@ -1,35 +1,23 @@
 ---
-import BaseHead from "../components/BaseHead.astro";
-import Header from "../components/Header.astro";
-import Footer from "../components/Footer.astro";
-import BlogPreview from "../components/BlogPreview.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
-import "../styles/hero.css";
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import BlogPreview from '../components/BlogPreview.astro';
+import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { Image } from 'astro:assets';
+import profilePhoto from '../assets/blog-placeholder-about.jpg';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-		<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "{SITE_TITLE}",
-  "url": "{new URL('/', Astro.site)}",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": "{new URL('/?q={search_term_string}', Astro.site)}",
-    "query-input": "required name=search_term_string"
-  }
-}
-		</script>
-		<script type="application/ld+json">
-{
+		<script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_TITLE, url: new URL('/', Astro.site).href })} />
+		<script type="application/ld+json" set:html={JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Person",
   "name": "Ankit Kosankar",
-  "url": "{new URL('/', Astro.site)}",
+  "url": new URL('/', Astro.site),
   "sameAs": [
     "https://www.linkedin.com/in/ankit-kosankar/",
     "https://medium.com/@kosankarankit",
@@ -41,71 +29,70 @@ import "../styles/hero.css";
     "name": "Pozitive Energy"
   },
   "description": "Backend engineer writing about systems, architecture, and the thinking behind code. Deep dives into Java, Spring Boot, microservices, and building production systems."
-}
-		</script>
+}).replace(/</g, '\\u003c')} />
 	</head>
-	<body>
+	<body class="page-home">
 		<Header />
 		<main>
 			<div class="content-wrapper">
-				<div class="hero-container">
-				<div class="hero-content">
-					<h1 class="hero-title">I'm Ankit Kosankar</h1>
-					<p class="hero-subtitle">
-						Backend engineer who believes in understanding systems deeply, not just making things work.
-					</p>
-					<div class="hero-text">
-						<p>
-							I write about the <strong>why</strong> behind the code — sharing what I learn from building production systems, 
-							exploring architecture decisions, and diving deep into how things actually work under the hood.
+				<section class="home-hero" aria-labelledby="home-hero-heading">
+					<div class="home-hero-copy">
+						<p class="home-hero-eyebrow">Backend &amp; systems</p>
+						<h1 id="home-hero-heading" class="home-hero-title">I'm Ankit Kosankar</h1>
+						<p class="home-hero-lead">
+							Backend engineer who believes in understanding systems deeply, not just making things work.
 						</p>
-						<p>
-							Currently working at Pozitive Energy, where I focus on <strong>backend development with Spring Boot</strong> 
-							and designing scalable microservices architectures. I've spent the last few years building systems for 
-							financial domains where performance, consistency, and reliability matter most.
-						</p>
-						<p>
-							What excites me is solving real-world problems with elegant engineering — whether it's optimizing 
-							inter-service communication, fine-tuning PostgreSQL queries, or thinking in systems, not just services.
-						</p>
+						<div class="home-hero-text">
+							<p>
+								I write about the <strong>why</strong> behind the code — sharing what I learn from building
+								production systems, exploring architecture decisions, and diving deep into how things
+								actually work under the hood.
+							</p>
+							<p>
+								Currently at Pozitive Energy, focused on <strong>Spring Boot</strong> and scalable
+								microservices. I care about performance, consistency, and reliability — especially in
+								financial domains.
+							</p>
+						</div>
+						<div class="home-hero-cta">
+							<a href="/blog" class="home-btn-primary">Explore writing →</a>
+							<a href="/about" class="home-btn-ghost">About me</a>
+						</div>
 					</div>
-					<div class="hero-cta">
-						<a href="/blog" class="cta-button">Explore My Writing →</a>
-						<a href="/about" class="cta-link">Learn More About Me</a>
+					<div class="home-hero-visual">
+						<div class="home-hero-photo">
+							<Image src={profilePhoto} alt="" width={560} height={560} loading="eager" />
+						</div>
 					</div>
-				</div>
-				<div class="hero-image-container">
-					<div class="hero-image"></div>
-				</div>
-			</div>
-			
-			<section class="content-pillars">
-				<h2>What I Write About</h2>
-				<div class="pillars-grid">
-					<div class="pillar-card">
-						<div class="pillar-icon">⚙️</div>
-						<h3>Backend Engineering</h3>
-						<p>Deep dives into Java, Spring Boot, microservices, and building production systems.</p>
+				</section>
+
+				<section class="home-pillars" aria-labelledby="pillars-heading">
+					<h2 id="pillars-heading" class="home-pillars-title">What I write about</h2>
+					<div class="home-pillars-grid">
+						<div class="home-pillar-card">
+							<div class="home-pillar-icon" aria-hidden="true">⚙️</div>
+							<h3>Backend engineering</h3>
+							<p>Java, Spring Boot, microservices, and shipping production systems.</p>
+						</div>
+						<div class="home-pillar-card">
+							<div class="home-pillar-icon" aria-hidden="true">🏗️</div>
+							<h3>System design</h3>
+							<p>Architecture trade-offs, patterns, and scalable system thinking.</p>
+						</div>
+						<div class="home-pillar-card">
+							<div class="home-pillar-icon" aria-hidden="true">📚</div>
+							<h3>Learning logs</h3>
+							<p>Experiments, notes, and lessons from real projects.</p>
+						</div>
+						<div class="home-pillar-card">
+							<div class="home-pillar-icon" aria-hidden="true">💭</div>
+							<h3>Opinions &amp; reflections</h3>
+							<p>Engineering practice, trends, and the craft of building software.</p>
+						</div>
 					</div>
-					<div class="pillar-card">
-						<div class="pillar-icon">🏗️</div>
-						<h3>System Design</h3>
-						<p>Architecture decisions, design patterns, and the thinking behind scalable systems.</p>
-					</div>
-					<div class="pillar-card">
-						<div class="pillar-icon">📚</div>
-						<h3>Learning Logs</h3>
-						<p>Documenting experiments, learnings, and insights from building real-world applications.</p>
-					</div>
-					<div class="pillar-card">
-						<div class="pillar-icon">💭</div>
-						<h3>Opinions & Reflections</h3>
-						<p>Thoughts on engineering practices, industry trends, and the craft of software development.</p>
-					</div>
-				</div>
-			</section>
-			
-			<BlogPreview />
+				</section>
+
+				<BlogPreview />
 			</div>
 		</main>
 		<Footer />

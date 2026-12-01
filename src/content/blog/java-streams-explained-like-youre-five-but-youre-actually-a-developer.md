@@ -7,7 +7,10 @@ pubDate: 2026-03-15T23:42:00.000+05:30
 updatedDate: 2026-03-15T23:46:00.000+05:30
 heroImage: ""
 tags:
-  - "java beginner streams programming draft: false"
+  - "java"
+  - "beginner"
+  - "streams"
+  - "programming"
 slug: java-streams-explained-for-beginners
 draft: false
 targetKeyword: java streams explained for beginners

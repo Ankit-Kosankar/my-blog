@@ -6,730 +6,1027 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../../consts';
 import { getCollection } from 'astro:content';
 import FormattedDate from '../../components/FormattedDate.astro';
 import { Image } from 'astro:assets';
-import { getMediumPosts} from '../../utils/getMediumPosts';
+import { getMediumPosts } from '../../utils/getMediumPosts';
 import { parseISO, parse } from 'date-fns';
+import FallbackImage from '../../assets/blog-placeholder-1.jpg';
+import type { ImageMetadata } from 'astro';
 
-const POSTS_PER_PAGE = 5;
-const page = Number(Astro.url.searchParams.get('page') || 1);
+const POSTS_FIRST_PAGE = 5;
+const POSTS_OTHER_PAGES = 5;
 
 function parseBlogDate(dateStr: string | Date) {
-  if (dateStr instanceof Date) return dateStr;
-  if (typeof dateStr !== 'string') return new Date();
-
-  // Try ISO first
-  const isoDate = parseISO(dateStr);
-  if (isoDate instanceof Date && !isNaN(isoDate.valueOf())) {
-    return isoDate;
-  }
-  // Try 'MMM dd yyyy'
-  const customDate = parse(dateStr, 'MMM dd yyyy', new Date());
-  if (customDate instanceof Date && !isNaN(customDate.valueOf())) {
-    return customDate;
-  }
-  // Fallback: now
-  return new Date();
+	if (dateStr instanceof Date) return dateStr;
+	if (typeof dateStr !== 'string') return new Date();
+	const isoDate = parseISO(dateStr);
+	if (isoDate instanceof Date && !isNaN(isoDate.valueOf())) return isoDate;
+	const customDate = parse(dateStr, 'MMM dd yyyy', new Date());
+	if (customDate instanceof Date && !isNaN(customDate.valueOf())) return customDate;
+	return new Date();
 }
 
-// Fetch local posts
-const allLocalPosts = await getCollection('blog');
-console.log('🔍 Debug: Found', allLocalPosts.length, 'local posts');
-
-// Extract unique categories
-const categoryCounts = new Map<string, number>();
-allLocalPosts.forEach(post => {
-	const category = post.data.category;
-	if (category) {
-		categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
-	}
-});
-const sortedCategories = Array.from(categoryCounts.entries())
-	.sort((a, b) => b[1] - a[1]);
-
-// Get filter from URL
+const page = Math.max(1, Number(Astro.url.searchParams.get('page') || 1));
 const categoryFilter = Astro.url.searchParams.get('category') || '';
+const sortParam = Astro.url.searchParams.get('sort') || 'latest';
 
-const localPosts = allLocalPosts
-	.filter(post => {
+const allLocalRaw = await getCollection('blog', ({ data }) => !data.draft);
+
+const categoryCounts = new Map<string, number>();
+	allLocalRaw.forEach((post) => {
+		const c = post.data.category;
+		if (c) categoryCounts.set(c, (categoryCounts.get(c) || 0) + 1);
+	});
+const sortedCategories = Array.from(categoryCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+const tagCounts = new Map<string, number>();
+allLocalRaw.forEach((post) => {
+	(post.data.tags || []).forEach((t) => {
+		const key = t.trim();
+		if (key) tagCounts.set(key, (tagCounts.get(key) || 0) + 1);
+	});
+});
+const sortedTags = Array.from(tagCounts.entries())
+	.sort((a, b) => b[1] - a[1])
+	.slice(0, 14);
+
+type UnifiedPost = {
+	id: string;
+	title: string;
+	description: string;
+	link: string;
+	pubDate: Date;
+	source: 'local' | 'medium';
+	category?: string;
+	tags: string[];
+	heroImage?: ImageMetadata | null;
+};
+
+const localPosts: UnifiedPost[] = allLocalRaw
+	.filter((post) => {
 		if (!categoryFilter) return true;
 		return post.data.category?.toLowerCase() === categoryFilter.toLowerCase();
 	})
-	.map(post => {
-		const link = `/blog/${post.id.replace(/\.mdx?$/, '')}/`;
-		console.log('🔗 Debug: Post', post.data.title, '->', link);
-		return {
-			id: post.id,
-			title: post.data.title,
-			description: post.data.description,
-			link: link,
-			pubDate: parseBlogDate(post.data.pubDate),
-			source: 'local',
-			category: post.data.category,
-			type: post.data.type,
-			tags: post.data.tags || [],
-		};
-	});
-
-// Create a map for quick lookup
-const localPostsMap = new Map(localPosts.map(p => [p.link, p]));
-
-// Prepare search data for client-side search
-const searchData = JSON.stringify(
-	allLocalPosts.map(post => ({
+	.map((post) => ({
 		id: post.id,
 		title: post.data.title,
-		description: post.data.description,
+		description: post.data.description || '',
+		link: `/blog/${post.id.replace(/\.mdx?$/, '')}/`,
+		pubDate:
+			post.data.pubDate instanceof Date
+				? post.data.pubDate
+				: parseBlogDate(post.data.pubDate as unknown as string),
+		source: 'local' as const,
+		category: post.data.category,
+		tags: post.data.tags || [],
+		heroImage: post.data.heroImage ?? null,
+	}));
+
+const localPostsMap = new Map(localPosts.map((p) => [p.link, p]));
+
+const mediumPostsRaw = await getMediumPosts(5);
+const mediumPosts: UnifiedPost[] = mediumPostsRaw.map((item, i) => ({
+	id: `medium-${i}`,
+	title: item.title || 'Untitled',
+	description: '',
+	link: item.link || '#',
+	pubDate: item.pubDate instanceof Date ? item.pubDate : new Date(item.pubDate),
+	source: 'medium' as const,
+	tags: [],
+	heroImage: null,
+}));
+
+let allPosts: UnifiedPost[] = [...localPosts, ...mediumPosts].sort(
+	(a, b) => b.pubDate.valueOf() - a.pubDate.valueOf()
+);
+if (sortParam === 'oldest') {
+	allPosts = [...allPosts].sort((a, b) => a.pubDate.valueOf() - b.pubDate.valueOf());
+}
+
+const n = allPosts.length;
+const totalPages =
+	n === 0 ? 1 : page === 1 && n <= POSTS_FIRST_PAGE ? 1 : 1 + Math.ceil(Math.max(0, n - POSTS_FIRST_PAGE) / POSTS_OTHER_PAGES);
+
+let featured: UnifiedPost | null = null;
+let gridPosts: UnifiedPost[] = [];
+
+if (n > 0) {
+	if (page === 1) {
+		const chunk = allPosts.slice(0, POSTS_FIRST_PAGE);
+		featured = chunk[0] ?? null;
+		gridPosts = chunk.slice(1);
+	} else {
+		const start = POSTS_FIRST_PAGE + (page - 2) * POSTS_OTHER_PAGES;
+		gridPosts = allPosts.slice(start, start + POSTS_OTHER_PAGES);
+	}
+}
+
+function blogQuery(extra: Record<string, string | number | undefined>) {
+	const p = new URLSearchParams();
+	if (categoryFilter) p.set('category', categoryFilter);
+	if (sortParam === 'oldest') p.set('sort', 'oldest');
+	if (extra.page != null && Number(extra.page) > 1) p.set('page', String(extra.page));
+	const qs = p.toString();
+	return qs ? `/blog?${qs}` : '/blog';
+}
+
+const searchData = JSON.stringify(
+	allLocalRaw.map((post) => ({
+		id: post.id,
+		title: post.data.title,
+		description: post.data.description || '',
 		tags: post.data.tags || [],
 		category: post.data.category || '',
 		type: post.data.type || '',
 		link: `/blog/${post.id.replace(/\.mdx?$/, '')}/`,
+		pubDate:
+			post.data.pubDate instanceof Date
+				? post.data.pubDate.toISOString()
+				: String(post.data.pubDate),
 	}))
 );
 
-// Fetch Medium posts
-const mediumPosts = await getMediumPosts(5);
+function cardImage(post: UnifiedPost) {
+	if (post.source === 'local' && post.heroImage) return post.heroImage;
+	return FallbackImage;
+}
 
-// Combine and sort
-const allPosts : any = [...localPosts, ...mediumPosts].sort(
-  (a, b) => b.pubDate.valueOf() - a.pubDate.valueOf()
-);
+function lineClamp(text: string, maxLen: number) {
+	if (!text) return '';
+	const t = text.trim();
+	if (t.length <= maxLen) return t;
+	return t.slice(0, maxLen - 1).trim() + '…';
+}
 
-// Pagination
-const totalPages = Math.ceil(allPosts.length / POSTS_PER_PAGE);
-const paginatedPosts = allPosts.slice(
-  (page - 1) * POSTS_PER_PAGE,
-  page * POSTS_PER_PAGE
-);
+function categoryLabel(post: UnifiedPost) {
+	if (post.category) return post.category;
+	if (post.tags.length) return post.tags[0];
+	if (post.source === 'medium') return 'Medium';
+	return 'Article';
+}
 
-type BlogPost = {
-  title: string;
-  link: string;
-  pubDate: Date;
-  source: string;
-};
+function tagSlug(tag: string) {
+	return `/blog/tag/${encodeURIComponent(tag)}/`;
+}
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={`Blog | ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
+		<style is:global>
+			body.blog-index-page {
+				font-family: Inter, system-ui, sans-serif;
+				background: var(--c-bg);
+				color: var(--c-text);
+			}
+			body.blog-index-page h1,
+			body.blog-index-page h2,
+			body.blog-index-page h3 {
+				font-family: Manrope, system-ui, sans-serif;
+			}
+		</style>
 		<style>
-			main {
-				width: 100%;
-				max-width: 1200px;
+			.material-symbols-outlined {
+				font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+				font-size: 1.25rem;
+				line-height: 1;
+				vertical-align: middle;
+			}
+
+			.blog-shell {
+				max-width: 80rem;
 				margin: 0 auto;
-				padding: 2.5rem 1.5rem;
+				padding: 0 1.5rem 6rem;
 				box-sizing: border-box;
 			}
-			
-			.content-wrapper {
-				max-width: 100%;
-				margin: 0 auto;
-				padding: 0;
-				box-sizing: border-box;
+
+			@media (min-width: 768px) {
+				.blog-shell {
+					padding-left: 3rem;
+					padding-right: 3rem;
+				}
 			}
-			
-			.hero-section {
-				/* text-align: center; */
-				margin-bottom: 3rem;
-				padding: 2rem 0;
-				background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-				/* border: 1px solid var(--gray-light); */
-				color: white;
-				border-radius: 16px;
-				margin-bottom: 2rem;
-				padding-left: 2rem;
+
+			.blog-hero {
+				margin-bottom: 4rem;
+				padding-top: 0.5rem;
 			}
-			
-			.hero-section h1 {
-				font-size: 1rem;
-				margin: 0;
-				text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+
+			.blog-hero h1 {
+				font-size: clamp(2.25rem, 5vw, 3.5rem);
+				font-weight: 800;
+				letter-spacing: -0.04em;
+				line-height: 1;
+				color: var(--c-text);
+				margin: 0 0 2rem;
 			}
-			
-			.hero-section p {
-				font-size: 1rem;
-				margin: 1rem 0 0 0;
-				opacity: 0.9;
-			}
-			
-			.search-section {
-				margin-bottom: 2rem;
-			}
-			
-			.search-box {
-				width: 100%;
-				padding: 1rem;
-				font-size: 1rem;
-				border: 2px solid var(--gray-light);
-				border-radius: 8px;
-				transition: border-color 0.2s ease;
-			}
-			
-			.search-box:focus {
-				outline: none;
-				border-color: var(--accent);
-			}
-			
-			.search-results-info {
-				margin-top: 1rem;
-				color: var(--gray);
-				font-size: 0.9rem;
-			}
-			
-			.filters {
-				display: flex;
-				gap: 1rem;
-				margin-bottom: 2rem;
-				flex-wrap: wrap;
-				align-items: center;
-			}
-			
-			.filter-label {
-				font-weight: 600;
-				color: var(--gray-dark);
-			}
-			
-			.filter-buttons {
-				display: flex;
-				gap: 0.5rem;
-				flex-wrap: wrap;
-			}
-			
-			.filter-button {
-				padding: 0.5rem 1rem;
-				background: white;
-				border: 1px solid var(--gray-light);
-				border-radius: 20px;
-				text-decoration: none;
-				color: var(--gray-dark);
-				font-size: 0.9rem;
-				transition: all 0.2s ease;
-			}
-			
-			.filter-button:hover {
-				background: var(--gray-light);
-				border-color: var(--accent);
-			}
-			
-			.filter-button.active {
-				background: var(--accent);
-				color: white;
-				border-color: var(--accent);
-			}
-			
-			.stats {
-				display: flex;
-				justify-content: center;
-				gap: 2rem;
-				margin-top: 1.5rem;
-			}
-			
-			.stat-item {
-				text-align: center;
-			}
-			
-			.stat-number {
-				font-size: 1.5rem;
-				font-weight: bold;
-				display: block;
-			}
-			
-			.stat-label {
-				font-size: 0.9rem;
-				opacity: 0.8;
-			}
-			
-			ul {
-				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-				gap: 2rem;
-				list-style-type: none;
-				margin: 0;
-				padding: 0;
-			}
-			
-			.post-item {
-				background: white;
-				border-radius: 16px;
-				padding: 0;
-				overflow: hidden;
-				box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-				transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-				border: 1px solid rgba(0, 0, 0, 0.06);
-				position: relative;
+
+			.blog-hero-row {
 				display: flex;
 				flex-direction: column;
+				gap: 1rem;
+				align-items: stretch;
 			}
-			
-			.post-item::before {
-				content: '';
+
+			@media (min-width: 768px) {
+				.blog-hero-row {
+					flex-direction: row;
+					align-items: center;
+				}
+			}
+
+			.search-wrap {
+				position: relative;
+				flex: 1;
+				min-width: 0;
+			}
+
+			.search-wrap .material-symbols-outlined {
 				position: absolute;
-				top: 0;
-				left: 0;
-				right: 0;
-				height: 4px;
-				background: linear-gradient(90deg, var(--accent) 0%, #667eea 50%, var(--accent) 100%);
-				background-size: 200% 100%;
-				animation: shimmer 3s ease-in-out infinite;
+				left: 1rem;
+				top: 50%;
+				transform: translateY(-50%);
+				color: var(--c-subtle);
+				pointer-events: none;
 			}
-			
-			@keyframes shimmer {
-				0%, 100% { background-position: 0% 50%; }
-				50% { background-position: 100% 50%; }
+
+			.blog-search-input {
+				width: 100%;
+				box-sizing: border-box;
+				border: none;
+				border-radius: 0.75rem;
+				padding: 1rem 1rem 1rem 3rem;
+				background: var(--c-surface-2);
+				font-size: 1rem;
+				color: var(--c-text);
+				font-family: inherit;
 			}
-			
-			.post-item:hover {
-				transform: translateY(-8px) scale(1.02);
-				box-shadow: 0 12px 40px rgba(35, 55, 255, 0.15);
-				border-color: var(--accent);
+
+			.blog-search-input::placeholder {
+				color: rgba(67, 70, 85, 0.55);
 			}
-			
-			.post-item a {
+
+			.blog-search-input:focus {
+				outline: none;
+				box-shadow: 0 0 0 2px rgba(0, 74, 198, 0.35);
+			}
+
+			.sort-wrap {
+				position: relative;
+				flex-shrink: 0;
+			}
+
+			.sort-wrap .material-symbols-outlined {
+				position: absolute;
+				right: 1rem;
+				top: 50%;
+				transform: translateY(-50%);
+				pointer-events: none;
+				color: var(--c-subtle);
+				font-size: 1.125rem;
+			}
+
+			.blog-sort-select {
+				appearance: none;
+				border: none;
+				border-radius: 0.75rem;
+				padding: 1rem 2.75rem 1rem 1.5rem;
+				background: var(--c-surface);
+				font-size: 0.875rem;
+				font-weight: 600;
+				color: var(--c-text);
+				cursor: pointer;
+				font-family: inherit;
+				box-shadow: 0 1px 3px rgba(25, 28, 30, 0.08);
+				min-width: 11rem;
+			}
+
+			.blog-sort-select:focus {
+				outline: none;
+				box-shadow: 0 0 0 2px rgba(0, 74, 198, 0.35);
+			}
+
+			.search-hint {
+				margin-top: 0.75rem;
+				font-size: 0.875rem;
+				color: var(--c-subtle);
+				display: none;
+			}
+
+			.search-hint.visible {
+				display: block;
+			}
+
+			.blog-grid-layout {
+				display: grid;
+				grid-template-columns: 1fr;
+				gap: 3rem;
+			}
+
+			@media (min-width: 1024px) {
+				.blog-grid-layout {
+					grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr);
+					gap: 3rem;
+					align-items: start;
+				}
+
+				.blog-sidebar {
+					order: 1;
+				}
+
+				.blog-main {
+					order: 2;
+				}
+			}
+
+			.blog-sidebar {
+				position: relative;
+			}
+
+			@media (min-width: 1024px) {
+				.blog-sidebar-inner {
+					position: sticky;
+					top: 7rem;
+				}
+			}
+
+			.sidebar-section h3 {
+				font-size: 1.125rem;
+				font-weight: 700;
+				letter-spacing: -0.02em;
+				margin: 0 0 1.5rem;
+				color: var(--c-text);
+			}
+
+			.sidebar-section + .sidebar-section {
+				margin-top: 2.5rem;
+			}
+
+			.cat-list {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+			}
+
+			@media (min-width: 1024px) {
+				.cat-list {
+					flex-direction: column;
+					flex-wrap: nowrap;
+				}
+			}
+
+			.cat-btn {
+				display: inline-block;
+				text-align: left;
+				padding: 0.5rem 1rem;
+				border-radius: 0.5rem;
+				font-size: 0.875rem;
+				font-weight: 600;
+				text-decoration: none;
+				color: var(--c-muted);
+				background: transparent;
+				border: none;
+				cursor: pointer;
+				font-family: inherit;
+				transition: background 0.2s, color 0.2s;
+			}
+
+			.cat-btn:hover {
+				background: var(--c-surface-2);
+				color: var(--c-text);
+			}
+
+			.cat-btn.active {
+				background: var(--c-accent-solid);
+				color: #fff;
+			}
+
+			.tag-cloud {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+			}
+
+			.tag-pill {
+				display: inline-block;
+				padding: 0.375rem 0.75rem;
+				border-radius: 0.375rem;
+				font-size: 0.6875rem;
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.06em;
+				text-decoration: none;
+				background: var(--c-accent-soft);
+				color: var(--c-accent-ink);
+				transition: opacity 0.2s;
+			}
+
+			.tag-pill:hover {
+				opacity: 0.9;
+			}
+
+			.card-elevated {
+				background: var(--c-surface);
+				border-radius: 0.75rem;
+				box-shadow: 0 20px 40px rgba(25, 28, 30, 0.06);
+				transition: transform 0.25s ease, box-shadow 0.25s ease;
+			}
+
+			.card-elevated:hover {
+				transform: translateY(-4px);
+				box-shadow: 0 24px 48px rgba(25, 28, 30, 0.08);
+			}
+
+			.featured-link {
+				display: block;
+				text-decoration: none;
+				color: inherit;
+				padding: 2rem;
+			}
+
+			.featured-inner {
+				display: flex;
+				flex-direction: column;
+				gap: 2rem;
+			}
+
+			@media (min-width: 768px) {
+				.featured-inner {
+					flex-direction: row;
+				}
+			}
+
+			.featured-media {
+				width: 100%;
+				aspect-ratio: 4 / 3;
+				border-radius: 0.5rem;
+				overflow: hidden;
+				background: var(--c-surface-2);
+				flex-shrink: 0;
+			}
+
+			@media (min-width: 768px) {
+				.featured-media {
+					width: 33.333%;
+				}
+			}
+
+			.featured-media :global(img) {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				display: block;
+				transition: transform 0.5s ease;
+			}
+
+			.featured-link:hover .featured-media :global(img) {
+				transform: scale(1.05);
+			}
+
+			.featured-body {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				min-width: 0;
+			}
+
+			.meta-row {
+				display: flex;
+				align-items: center;
+				gap: 0.75rem;
+				margin-bottom: 1rem;
+				flex-wrap: wrap;
+			}
+
+			.meta-dot {
+				width: 0.5rem;
+				height: 0.5rem;
+				border-radius: 999px;
+				background: var(--c-accent-solid);
+				flex-shrink: 0;
+			}
+
+			.meta-cat {
+				font-size: 0.75rem;
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.08em;
+				color: var(--c-accent);
+			}
+
+			.meta-sep {
+				color: rgba(115, 118, 134, 0.35);
+				font-size: 0.75rem;
+			}
+
+			.meta-date {
+				font-size: 0.75rem;
+				color: var(--c-subtle);
+				font-weight: 500;
+			}
+
+			.featured-title {
+				font-size: clamp(1.375rem, 2.5vw, 1.875rem);
+				font-weight: 700;
+				letter-spacing: -0.02em;
+				margin: 0 0 1rem;
+				color: var(--c-text);
+				line-height: 1.2;
+				transition: color 0.2s;
+			}
+
+			.featured-link:hover .featured-title {
+				color: var(--c-accent);
+			}
+
+			.featured-desc {
+				margin: 0 0 1.5rem;
+				color: var(--c-muted);
+				line-height: 1.65;
+				display: -webkit-box;
+				-webkit-line-clamp: 2;
+				-webkit-box-orient: vertical;
+				overflow: hidden;
+			}
+
+			.cta-row {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				font-size: 0.875rem;
+				font-weight: 700;
+				color: var(--c-accent);
+			}
+
+			.featured-link:hover .cta-row .material-symbols-outlined {
+				transform: translateX(4px);
+			}
+
+			.cta-row .material-symbols-outlined {
+				transition: transform 0.2s;
+				font-size: 1.125rem;
+			}
+
+			.posts-grid {
+				list-style: none;
+				margin: 2rem 0 0;
+				padding: 0;
+				display: grid;
+				grid-template-columns: 1fr;
+				gap: 2rem;
+			}
+
+			@media (min-width: 768px) {
+				.posts-grid {
+					grid-template-columns: repeat(2, 1fr);
+				}
+			}
+
+			.card-sm-link {
 				display: flex;
 				flex-direction: column;
 				height: 100%;
 				text-decoration: none;
 				color: inherit;
-				padding: 1.75rem;
+				padding: 1.5rem;
 			}
-			
-			.post-item-header {
-				margin-bottom: 1rem;
+
+			.badge-sm {
+				font-size: 0.625rem;
+				font-weight: 900;
+				text-transform: uppercase;
+				letter-spacing: 0.15em;
+				padding: 0.25rem 0.5rem;
+				border-radius: 0.25rem;
+				background: var(--c-surface-2);
+				color: var(--c-muted);
 			}
-			
-			.post-meta-badge {
-				display: inline-flex;
-				align-items: center;
-				gap: 0.5rem;
-				padding: 0.4rem 0.9rem;
-				background: linear-gradient(135deg, rgba(35, 55, 255, 0.1) 0%, rgba(102, 126, 234, 0.1) 100%);
-				border-radius: 20px;
-				font-size: 0.8rem;
-				font-weight: 600;
-				color: var(--accent);
-				margin-bottom: 1rem;
-			}
-			
-			.title {
-				margin: 0 0 0.75rem 0;
-				color: var(--black);
-				line-height: 1.3;
+
+			.card-sm-title {
 				font-size: 1.25rem;
 				font-weight: 700;
-				transition: color 0.2s ease;
+				letter-spacing: -0.02em;
+				margin: 0.75rem 0 0.75rem;
+				color: var(--c-text);
+				line-height: 1.25;
+				transition: color 0.2s;
 			}
-			
-			.post-item:hover .title {
-				color: var(--accent);
+
+			.card-sm-link:hover .card-sm-title {
+				color: var(--c-accent);
 			}
-			
-			.post-description {
-				color: var(--gray-dark);
-				font-size: 0.95rem;
+
+			.card-sm-desc {
+				font-size: 0.875rem;
+				color: var(--c-muted);
 				line-height: 1.6;
-				margin: 0 0 1.25rem 0;
-				flex-grow: 1;
+				margin: 0 0 1rem;
+				flex: 1;
+				display: -webkit-box;
+				-webkit-line-clamp: 3;
+				-webkit-box-orient: vertical;
+				overflow: hidden;
 			}
-			
-			.post-footer {
+
+			.card-sm-footer {
 				display: flex;
 				align-items: center;
 				justify-content: space-between;
-				padding-top: 1rem;
-				border-top: 1px solid var(--gray-light);
+				padding-top: 1.5rem;
 				margin-top: auto;
+				border-top: 1px solid var(--c-border);
 			}
-			
-			.date {
-				margin: 0;
-				color: var(--gray);
-				font-size: 0.85rem;
-				font-weight: 500;
+
+			.card-sm-cta {
+				font-size: 0.75rem;
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				color: var(--c-accent);
 			}
-			
-			.read-more {
-				color: var(--accent);
-				font-size: 0.9rem;
-				font-weight: 600;
-				opacity: 0;
-				transform: translateX(-10px);
-				transition: all 0.3s ease;
+
+			.card-sm-link:hover .card-sm-cta {
+				text-decoration: underline;
+				text-underline-offset: 4px;
 			}
-			
-			.post-item:hover .read-more {
-				opacity: 1;
-				transform: translateX(0);
-			}
-			
-			.source-badge {
-				display: inline-block;
-				padding: 0.2rem 0.6rem;
-				background: var(--accent);
-				color: white;
-				border-radius: 20px;
-				font-size: 0.8rem;
-				margin-left: 0.5rem;
-				font-weight: 500;
-			}
-			
-			.source-badge.medium {
-				background: #00ab6c;
-			}
-			
-			.source-badge.local {
-				background: #007acc;
-			}
-			
-			ul li a:hover h4,
-			ul li a:hover .date {
-				color: var(--accent);
-			}
-			ul a:hover img {
-				box-shadow: var(--box-shadow);
-			}
-			
-			.pagination {
+
+			.pagination-bar {
 				display: flex;
 				justify-content: center;
-				gap: 1rem;
-				margin-top: 3rem;
+				align-items: center;
+				gap: 0.5rem;
+				padding-top: 3rem;
+				flex-wrap: wrap;
 			}
-			
-			.pagination a {
-				padding: 0.5rem 1rem;
-				background: #f8f9fa;
-				border-radius: 6px;
+
+			.page-btn {
+				width: 2.5rem;
+				height: 2.5rem;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				border-radius: 0.5rem;
 				text-decoration: none;
-				color: var(--black);
-				transition: all 0.2s ease;
-			}
-			
-			.pagination a:hover {
-				background: var(--accent);
-				color: white;
-			}
-
-			.blog-preview-date {
-				font-size: 0.85rem;
-				color: var(--gray);
-				margin: 0;
-				font-style: italic;
+				color: var(--c-text);
+				font-size: 0.875rem;
+				font-weight: 600;
+				border: none;
+				background: transparent;
+				cursor: pointer;
+				font-family: inherit;
+				transition: background 0.2s;
 			}
 
-			@media (max-width: 720px) {
-				main {
-					padding: 1.5rem 1rem;
-				}
-				
-				.hero-section {
-					padding: 1.5rem 1rem;
-					margin-bottom: 2rem;
-				}
-				
-				.hero-section h1 {
-					font-size: 1.5rem;
-					margin-bottom: 0.75rem;
-				}
-				
-				.hero-section p {
-					font-size: 0.9rem;
-					margin: 0.75rem 0 0 0;
-				}
-				
-				.search-section {
-					margin-bottom: 1.5rem;
-				}
-				
-				.search-box {
-					padding: 0.75rem;
-					font-size: 0.9rem;
-				}
-				
-				.filters {
-					margin-bottom: 1.5rem;
-					gap: 0.75rem;
-				}
-				
-				.filter-label {
-					font-size: 0.9rem;
-				}
-				
-				.filter-button {
-					padding: 0.4rem 0.75rem;
-					font-size: 0.8rem;
-				}
-				
-				.stats {
-					flex-direction: column;
-					gap: 0.75rem;
-					padding: 1rem;
-					margin-bottom: 1.5rem;
-				}
-				
-				.stat-number {
-					font-size: 1.5rem;
-				}
-				
-				.stat-label {
-					font-size: 0.8rem;
-				}
-				
-				ul {
-					grid-template-columns: 1fr;
-					gap: 1rem;
-				}
-				
-				.post-item {
-					width: 100%;
-				}
-				
-				.post-item a {
-					padding: 1.25rem;
-				}
-				
-				.post-item-header {
-					margin-bottom: 0.75rem;
-				}
-				
-				.post-meta-badge {
-					padding: 0.3rem 0.75rem;
-					font-size: 0.75rem;
-					margin-bottom: 0.75rem;
-				}
-				
-				.title {
-					font-size: 1.1rem;
-					margin-bottom: 0.5rem;
-				}
-				
-				.post-description {
-					font-size: 0.875rem;
-					margin-bottom: 1rem;
-				}
-				
-				.post-footer {
-					padding-top: 0.875rem;
-				}
-				
-				.date {
-					font-size: 0.8rem;
-				}
-				
-				.read-more {
-					font-size: 0.8rem;
-				}
-				
-				.pagination {
-					margin-top: 2rem;
-					gap: 0.5rem;
-					flex-wrap: wrap;
-				}
-				
-				.pagination a {
-					padding: 0.4rem 0.75rem;
-					font-size: 0.875rem;
-				}
+			.page-btn:hover:not(:disabled) {
+				background: var(--c-surface-2);
 			}
-			
-			@media (max-width: 480px) {
-				main {
-					padding: 1.25rem 0.875rem;
-				}
-				
-				.hero-section {
-					padding: 1.25rem 0.75rem;
-					margin-bottom: 1.5rem;
-				}
-				
-				.hero-section h1 {
-					font-size: 1.35rem;
-				}
-				
-				.hero-section p {
-					font-size: 0.85rem;
-				}
-				
-				.search-box {
-					padding: 0.625rem;
-					font-size: 0.85rem;
-				}
-				
-				.filter-button {
-					padding: 0.35rem 0.625rem;
-					font-size: 0.75rem;
-				}
-				
-				.post-item a {
-					padding: 1rem;
-				}
-				
-				.title {
-					font-size: 1rem;
-				}
-				
-				.post-description {
-					font-size: 0.8rem;
-				}
+
+			.page-btn:disabled {
+				opacity: 0.35;
+				cursor: not-allowed;
+			}
+
+			.page-btn.current {
+				background: var(--c-accent-solid);
+				color: #fff;
+				font-weight: 700;
+			}
+
+			.empty-state {
+				text-align: center;
+				padding: 3rem 1.5rem;
+				color: var(--c-subtle);
+				background: var(--c-surface);
+				border-radius: 0.75rem;
+				box-shadow: 0 8px 24px rgba(25, 28, 30, 0.05);
 			}
 		</style>
 	</head>
-	<body>
+	<body class="blog-index-page">
 		<Header />
-		<main>
-			<div class="content-wrapper">
-			<!-- Hero Section -->
-			<div class="hero-section">
-				<h1>📚 My Dev Notebook</h1>
-				<p>Here, I share what I learn — one topic at a time.
-				   Each post reflects my understanding, experiences, and takeaways as I explore new ideas and challenges</p>
-			</div>
-			
-			<!-- Search Section -->
-			<div class="search-section">
-				<input 
-					type="search" 
-					id="blog-search" 
-					class="search-box" 
-					placeholder="Search posts by title, description, tags, or category..."
-					autocomplete="off"
-				/>
-				<div id="search-results-info" class="search-results-info" style="display: none;"></div>
-			</div>
-			
-			{/* Category Filters */}
-			{sortedCategories.length > 0 && (
-				<div class="filters">
-					<span class="filter-label">Filter by category:</span>
-					<div class="filter-buttons">
-						<a 
-							href="/blog" 
-							class={`filter-button ${!categoryFilter ? 'active' : ''}`}
+		<main class="blog-shell">
+			<header class="blog-hero">
+				<h1>Engineering Logs.</h1>
+				<div class="blog-hero-row">
+					<div class="search-wrap">
+						<span class="material-symbols-outlined" aria-hidden="true">search</span>
+						<input
+							type="search"
+							id="blog-search"
+							class="blog-search-input"
+							placeholder="Search architecture, patterns, or tech stack..."
+							autocomplete="off"
+						/>
+					</div>
+					<div class="sort-wrap">
+						<select
+							class="blog-sort-select"
+							id="blog-sort"
+							aria-label="Sort posts"
 						>
-							All ({allLocalPosts.length})
-						</a>
-						{
-							sortedCategories.map(([category, count]) => (
-								<a 
-									href={`/blog?category=${encodeURIComponent(category)}`}
-									class={`filter-button ${categoryFilter.toLowerCase() === category.toLowerCase() ? 'active' : ''}`}
-								>
-									{category} ({count})
-								</a>
-							))
-						}
+							<option value="latest" selected={sortParam === 'latest'}>Latest first</option>
+							<option value="oldest" selected={sortParam === 'oldest'}>Oldest first</option>
+						</select>
+						<span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
 					</div>
 				</div>
-			)}
+				<p id="search-results-info" class="search-hint"></p>
+			</header>
 
-			<section>
-				<ul id="posts-list">
-					{
-					paginatedPosts.map((post: BlogPost) => {
-						// Get full post data for description
-						const fullPost = localPostsMap.get(post.link);
-						return (
-							<li class="post-item" data-post-id={post.link}>
-								<a href={post.link} target={post.source === 'medium' ? "_blank" : "_self"}>
-									<div class="post-item-header">
-										{fullPost?.category && (
-											<span class="post-meta-badge">{fullPost.category}</span>
-										)}
-										<h4 class="title">{post.title}</h4>
-									</div>
-									{fullPost?.description && (
-										<p class="post-description">{fullPost.description}</p>
-									)}
-									<div class="post-footer">
-										<time class="date">
-											<FormattedDate date={post.pubDate} />
-										</time>
-										<span class="read-more">Read →</span>
-									</div>
+			<div class="blog-grid-layout">
+				<aside class="blog-sidebar">
+					<div class="blog-sidebar-inner">
+						<section class="sidebar-section">
+							<h3>Core domains</h3>
+							<div class="cat-list">
+								<a
+									href="/blog"
+									class:list={['cat-btn', { active: !categoryFilter }]}
+								>
+									All categories
 								</a>
-							</li>
-						);
-					})
-					}
-				</ul>
+								{
+									sortedCategories.map(([cat]) => (
+										<a
+											href={`/blog?category=${encodeURIComponent(cat)}${sortParam === 'oldest' ? '&sort=oldest' : ''}`}
+											class:list={[
+												'cat-btn',
+												{ active: categoryFilter.toLowerCase() === cat.toLowerCase() },
+											]}
+										>
+											{cat}
+										</a>
+									))
+								}
+							</div>
+						</section>
+						{
+							sortedTags.length > 0 && (
+								<section class="sidebar-section">
+									<h3>Technology stack</h3>
+									<div class="tag-cloud">
+										{sortedTags.map(([tag]) => (
+											<a href={tagSlug(tag)} class="tag-pill">
+												{tag}
+											</a>
+										))}
+									</div>
+								</section>
+							)
+						}
+					</div>
+				</aside>
 
-				<nav class="pagination">
-					{Array.from({ length: totalPages }, (_, i) => (
-					  <a
-						href={`?page=${i + 1}`}
-						style={page === i + 1 ? "font-weight: bold; background: var(--accent); color: white;" : ""}
-					  >
-						{i + 1}
-					  </a>
-					))}
-				</nav>
-			</section>
+				<div class="blog-main">
+					<div id="blog-featured-wrap">
+						{
+							featured && page === 1 && (
+								<article class="card-elevated">
+									<a
+										href={featured.link}
+										class="featured-link"
+										target={featured.source === 'medium' ? '_blank' : undefined}
+										rel={featured.source === 'medium' ? 'noopener noreferrer' : undefined}
+									>
+										<div class="featured-inner">
+											<div class="featured-media">
+												<Image
+													src={cardImage(featured)}
+													alt=""
+													width={680}
+													height={510}
+													loading="eager"
+												/>
+											</div>
+											<div class="featured-body">
+												<div class="meta-row">
+													<span class="meta-dot" aria-hidden="true"></span>
+													<span class="meta-cat">{categoryLabel(featured)}</span>
+													<span class="meta-sep" aria-hidden="true">•</span>
+													<time class="meta-date">
+														<FormattedDate date={featured.pubDate} />
+													</time>
+												</div>
+												<h2 class="featured-title">{featured.title}</h2>
+												{
+													featured.description ? (
+														<p class="featured-desc">{lineClamp(featured.description, 220)}</p>
+													) : (
+														<p class="featured-desc">Read on {featured.source === 'medium' ? 'Medium' : 'the blog'}.</p>
+													)
+												}
+												<span class="cta-row">
+													Read full analysis
+													<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+												</span>
+											</div>
+										</div>
+									</a>
+								</article>
+							)
+						}
+					</div>
+
+					<ul class="posts-grid" id="posts-list">
+						{
+							gridPosts.length === 0 && !featured ? (
+								<li class="empty-state">
+									{categoryFilter
+										? `No posts in “${categoryFilter}”. Try another category.`
+										: 'No posts yet. Add markdown files under src/content/blog/.'}
+								</li>
+							) : (
+								gridPosts.map((post) => (
+									<li class="card-elevated">
+										<a
+											href={post.link}
+											class="card-sm-link"
+											target={post.source === 'medium' ? '_blank' : undefined}
+											rel={post.source === 'medium' ? 'noopener noreferrer' : undefined}
+										>
+											<div class="meta-row" style="margin-bottom: 0;">
+												<span class="badge-sm">{categoryLabel(post)}</span>
+												<time class="meta-date" style="margin-left: auto;">
+													<FormattedDate date={post.pubDate} />
+												</time>
+											</div>
+											<h3 class="card-sm-title">{post.title}</h3>
+											<p class="card-sm-desc">
+												{post.description
+													? lineClamp(post.description, 200)
+													: post.source === 'medium'
+														? 'External article on Medium.'
+														: ''}
+											</p>
+											<div class="card-sm-footer">
+												<span class="card-sm-cta">Read more</span>
+											</div>
+										</a>
+									</li>
+								))
+							)
+						}
+					</ul>
+
+					{
+						n > 0 && totalPages > 1 && (
+							<nav class="pagination-bar" aria-label="Pagination">
+								<a
+									class="page-btn"
+									href={page > 1 ? blogQuery({ page: page - 1 }) : undefined}
+									aria-disabled={page <= 1}
+									style={page <= 1 ? 'pointer-events:none;opacity:0.35' : ''}
+								>
+									<span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+								</a>
+								{
+									Array.from({ length: totalPages }, (_, i) => {
+										const p = i + 1;
+										return (
+											<a
+												href={blogQuery({ page: p })}
+												class:list={['page-btn', { current: page === p }]}
+											>
+												{p}
+											</a>
+										);
+									})
+								}
+								<a
+									class="page-btn"
+									href={page < totalPages ? blogQuery({ page: page + 1 }) : undefined}
+									aria-disabled={page >= totalPages}
+									style={page >= totalPages ? 'pointer-events:none;opacity:0.35' : ''}
+								>
+									<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+								</a>
+							</nav>
+						)
+					}
+				</div>
 			</div>
 		</main>
 		<Footer />
-		
-		<script is:inline define:vars={{ searchData }}>
-			(function() {
-				// Load Fuse.js from CDN
+
+		<script is:inline define:vars={{ searchData, sortParam, categoryFilter }}>
+			(function () {
+				const sortEl = document.getElementById('blog-sort');
+				if (sortEl) {
+					sortEl.value = sortParam === 'oldest' ? 'oldest' : 'latest';
+					sortEl.addEventListener('change', function () {
+						const p = new URLSearchParams(window.location.search);
+						if (sortEl.value === 'oldest') p.set('sort', 'oldest');
+						else p.delete('sort');
+						p.delete('page');
+						const q = p.toString();
+						window.location.href = '/blog' + (q ? '?' + q : '');
+					});
+				}
+
 				const script = document.createElement('script');
 				script.src = 'https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js';
-				script.onload = function() {
+				script.onload = function () {
 					const searchInput = document.getElementById('blog-search');
 					const postsList = document.getElementById('posts-list');
+					const featuredWrap = document.getElementById('blog-featured-wrap');
 					const searchResultsInfo = document.getElementById('search-results-info');
-					const originalPosts = Array.from(postsList?.children || []);
-					
 					if (!searchInput || !postsList || !searchResultsInfo) return;
-					
-					// Initialize Fuse.js
-					const fuse = new Fuse(searchData, {
+
+					let posts = [];
+					try {
+						posts = JSON.parse(searchData);
+					} catch (e) {
+						return;
+					}
+
+					const featuredOriginal = featuredWrap ? featuredWrap.innerHTML : '';
+					const listOriginal = postsList.innerHTML;
+
+					const fuse = new Fuse(posts, {
 						keys: ['title', 'description', 'tags', 'category', 'type'],
-						threshold: 0.3,
+						threshold: 0.32,
 						includeScore: true,
 					});
-					
-					// Search function
+
+					function escapeHtml(s) {
+						const d = document.createElement('div');
+						d.textContent = s;
+						return d.innerHTML;
+					}
+
 					function performSearch(query) {
-						if (!query.trim()) {
-							// Show all posts
-							postsList.innerHTML = '';
-							originalPosts.forEach(post => postsList.appendChild(post.cloneNode(true)));
-							searchResultsInfo.style.display = 'none';
+						const q = query.trim();
+						if (!q) {
+							if (featuredWrap) {
+								featuredWrap.innerHTML = featuredOriginal;
+								featuredWrap.style.display = '';
+							}
+							postsList.innerHTML = listOriginal;
+							searchResultsInfo.textContent = '';
+							searchResultsInfo.classList.remove('visible');
 							return;
 						}
-						
-						const results = fuse.search(query);
-						
-						postsList.innerHTML = '';
-						
-						if (results.length === 0) {
-							postsList.innerHTML = '<li style="padding: 2rem; text-align: center; color: var(--gray);">No posts found matching your search.</li>';
-							searchResultsInfo.textContent = `No results for "${query}"`;
-							searchResultsInfo.style.display = 'block';
-						} else {
-							results.forEach(result => {
-								const post = result.item;
-								const li = document.createElement('li');
-								li.className = 'post-item';
-								const date = new Date(post.pubDate);
-								li.innerHTML = `
-									<a href="${post.link}">
-										<h4 class="title">${post.title}</h4>
-										<time class="blog-preview-date">${date.toLocaleDateString()}</time>
-									</a>
-								`;
-								postsList.appendChild(li);
-							});
-							searchResultsInfo.textContent = `Found ${results.length} ${results.length === 1 ? 'post' : 'posts'} for "${query}"`;
-							searchResultsInfo.style.display = 'block';
+
+						if (featuredWrap) {
+							featuredWrap.style.display = 'none';
 						}
+
+						const results = fuse.search(q);
+						postsList.innerHTML = '';
+
+						if (results.length === 0) {
+							postsList.innerHTML =
+								'<li class="empty-state">No posts match your search. Try different keywords.</li>';
+							searchResultsInfo.textContent = 'No results for “' + q + '”.';
+							searchResultsInfo.classList.add('visible');
+							return;
+						}
+
+						results.forEach(function (r) {
+							const post = r.item;
+							const dateStr = post.pubDate
+								? new Date(post.pubDate).toLocaleDateString(undefined, {
+										year: 'numeric',
+										month: 'short',
+										day: 'numeric',
+									})
+								: '';
+							const cat = post.category || (post.tags && post.tags[0]) || 'Article';
+							const li = document.createElement('li');
+							li.className = 'card-elevated';
+							li.innerHTML =
+								'<a href="' +
+								escapeHtml(post.link) +
+								'" class="card-sm-link">' +
+								'<div class="meta-row" style="margin-bottom:0">' +
+								'<span class="badge-sm">' +
+								escapeHtml(cat) +
+								'</span>' +
+								'<time class="meta-date" style="margin-left:auto">' +
+								escapeHtml(dateStr) +
+								'</time></div>' +
+								'<h3 class="card-sm-title">' +
+								escapeHtml(post.title) +
+								'</h3>' +
+								(post.description
+									? '<p class="card-sm-desc">' + escapeHtml(post.description) + '</p>'
+									: '') +
+								'<div class="card-sm-footer"><span class="card-sm-cta">Read more</span></div>' +
+								'</a>';
+							postsList.appendChild(li);
+						});
+
+						searchResultsInfo.textContent =
+							'Found ' + results.length + (results.length === 1 ? ' post' : ' posts') + ' for “' + q + '”.';
+						searchResultsInfo.classList.add('visible');
 					}
-					
-					// Debounce search
-					let searchTimeout;
-					searchInput.addEventListener('input', (e) => {
-						clearTimeout(searchTimeout);
-						const query = e.target.value;
-						searchTimeout = setTimeout(() => performSearch(query), 300);
+
+					let t;
+					searchInput.addEventListener('input', function (e) {
+						clearTimeout(t);
+						t = setTimeout(function () {
+							performSearch(e.target.value || '');
+						}, 280);
 					});
 				};
 				document.head.appendChild(script);

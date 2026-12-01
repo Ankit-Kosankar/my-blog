@@ -6,7 +6,7 @@ import { SITE_TITLE } from '../../consts';
 import { getCollection } from 'astro:content';
 
 // Get all blog posts
-const allPosts = await getCollection('blog');
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
 
 // Extract and count tags
 const tagCounts = new Map<string, number>();
@@ -75,7 +75,7 @@ const sortedTags = Array.from(tagCounts.entries())
 			}
 			
 			.tag-card {
-				background: white;
+				background: var(--c-surface);
 				border: 1px solid var(--gray-light);
 				border-radius: 12px;
 				padding: 1.5rem;

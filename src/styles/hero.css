@@ -60,7 +60,7 @@
 .cta-button {
 	display: inline-block;
 	padding: 0.875rem 2rem;
-	background: var(--accent);
+	background: var(--c-accent-solid);
 	color: white;
 	text-decoration: none;
 	border-radius: 8px;
@@ -70,7 +70,7 @@
 }
 
 .cta-button:hover {
-	background: var(--accent-dark);
+	background: var(--c-accent-solid);
 	transform: translateY(-2px);
 	box-shadow: 0 4px 12px rgba(35, 55, 255, 0.3);
 }

@@ -11,7 +11,7 @@ const seriesSlug = Astro.params.series || '';
 const decodedSeries = decodeURIComponent(seriesSlug.replace(/-/g, ' '));
 
 // Get all blog posts
-const allPosts = await getCollection('blog');
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
 
 // Find the series name by matching slug
 let seriesName = '';
@@ -95,7 +95,7 @@ function parseBlogDate(dateStr: string | Date) {
 			
 			.series-post {
 				counter-increment: series-counter;
-				background: white;
+				background: var(--c-surface);
 				border: 1px solid var(--gray-light);
 				border-radius: 12px;
 				padding: 1.5rem;
@@ -112,7 +112,7 @@ function parseBlogDate(dateStr: string | Date) {
 				top: 1.5rem;
 				width: 2rem;
 				height: 2rem;
-				background: var(--accent);
+				background: var(--c-accent-solid);
 				color: white;
 				border-radius: 50%;
 				display: flex;

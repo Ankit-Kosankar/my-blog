@@ -5,6 +5,9 @@ import path from 'path';
 const BLOGS_DIR = path.join(process.cwd(), 'src', 'content', 'blog');
 
 export const GET: APIRoute = async () => {
+	// Local development only: these routes have no authentication.
+	if (import.meta.env.PROD) return new Response('Not found', { status: 404 });
+
 	try {
 		const files = await fs.readdir(BLOGS_DIR);
 		const markdownFiles = files.filter(file => file.endsWith('.md') || file.endsWith('.mdx'));
@@ -57,6 +60,9 @@ export const GET: APIRoute = async () => {
 };
 
 export const POST: APIRoute = async ({ request }) => {
+	// Local development only: these routes have no authentication.
+	if (import.meta.env.PROD) return new Response('Not found', { status: 404 });
+
 	try {
 		const body = await request.json();
 		const { title, description, content, heroImage } = body;

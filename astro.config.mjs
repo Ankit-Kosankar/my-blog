@@ -9,7 +9,7 @@ import remarkGfm from 'remark-gfm';
 
 // https://astro.build/config
 export default defineConfig({
-	site: process.env.SITE || 'https://ankitkosankar.com',
+	site: process.env.SITE || process.env.URL || 'https://ankitkosankar.com',
 	output: 'server',
 	adapter: netlify({}),
 	integrations: [
@@ -17,6 +17,6 @@ export default defineConfig({
 			remarkPlugins: [remarkGfm],
 			rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'wrap' }]],
 		}),
-		sitemap(),
+		sitemap({ filter: (page) => !/\/(admin|blog-manager)\//.test(page) }),
 	],
 });
